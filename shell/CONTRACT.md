@@ -5,8 +5,8 @@ Makes a song's path a command at a bash prompt: `./song.flac` plays it
 in that terminal.
 
 ## Owns
-- `shell/`; in a shell that sourced it: the Enter key (`\C-m`) of the
-  emacs keymap, the completion of a line's first word (`complete -I`),
+- `shell/`; in a shell that sourced it: the Enter key (`\C-m`, and
+  `\C-j`: what a typed-ahead Enter arrives as) of the emacs keymap, the completion of a line's first word (`complete -I`),
   and the two functions named `__wamp_*`.
 
 ## Publishes
@@ -21,8 +21,9 @@ in that terminal.
 - **B1** Enter on a line that is nothing but the path of one existing
   audio file runs `wamp <that line>`: bare (`song.flac`), with a
   folder (`./song.flac`, `~/Music/song.flac`), with backslashes or one
-  pair of quotes around it. The line bash runs, shows and keeps in its
-  history is the rewritten one. Tab completes such a path as the first
+  pair of quotes around it; also when it was typed ahead, while the
+  command before it was still running. The line bash runs, shows and
+  keeps in its history is the rewritten one. Tab completes such a path as the first
   word: with a slash in it, songs are offered beside the programs and
   folders bash offers; without one, songs are offered only when no
   command matches.
@@ -35,7 +36,8 @@ in that terminal.
   it runs once, when bash runs the line, not before.
 - It fails open: without `wamp` on `PATH`, or in a shell that is
   not interactive, nothing changes.
-- Ctrl-J stays bash's plain accept-line: a way around the hook.
+- To run a song's path as typed (and get bash's "Permission denied"),
+  put `command` in front of it.
 - bash in vi mode: the Enter key there is not bound, so only Tab helps.
 
 ## Done when

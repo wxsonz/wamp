@@ -54,8 +54,11 @@ __wamp_first_word()
 		< <(wamp audio <<< "$files" 2>/dev/null)
 }
 
-# Enter = look at the line, then bash's own accept-line
+# Enter = look at the line, then bash's own accept-line. Enter is a
+# return (C-m) when typed at the prompt and a newline (C-j) when it was
+# typed ahead, while the command before was still running.
 bind -x '"\C-x\C-]w": __wamp_enter'
 bind '"\C-x\C-]a": accept-line'
 bind '"\C-m": "\C-x\C-]w\C-x\C-]a"'
+bind '"\C-j": "\C-x\C-]w\C-x\C-]a"'
 complete -I -F __wamp_first_word
