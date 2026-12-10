@@ -2,7 +2,8 @@
 # tests/cli/B1: what `open` starts when no player is open, read from
 # the record instead of opening a window (APP-4). sys/exec B3,
 # sys/window B1 B3, cli B1.
-. "$(dirname "$0")/../lib/smoke.sh" "$1"
+set -- "$1"
+. "$(dirname "$0")/../lib/smoke.sh"
 mkdir -p "$LIB" "$TMP/only-foot" "$TMP/no-terminal"
 touch "$LIB/b.flac" "$LIB/a.mp3" "$LIB/c.ogg" "$LIB/notes.txt"
 for program in mpv ghostty foot; do

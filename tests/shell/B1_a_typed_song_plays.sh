@@ -1,7 +1,8 @@
 #!/bin/sh
 # tests/shell/B1: in a real bash with the hook sourced, a song's path
 # typed at the prompt plays, and Tab completes it. shell B1.
-. "$(dirname "$0")/../lib/smoke.sh" "$1" tmux ffmpeg mpv bash
+set -- "$1" tmux ffmpeg mpv bash
+. "$(dirname "$0")/../lib/smoke.sh"
 HOOK=$(realpath "$(dirname "$0")/../../shell/wamp.bash")
 make_tracks
 ln -s "$BIN" "$TMP/bin/wamp"
@@ -9,11 +10,18 @@ printf 'PS1="prompt> "\n. "%s"\n' "$HOOK" > "$TMP/rc"
 start_terminal "bash --rcfile '$TMP/rc' -i"
 run_in_terminal "cd '$LIB'"
 
+# the shell has the terminal again: its prompt is the last line
+prompt_back()
+{
+	[ "$(screen | grep -v '^$' | tail -n 1)" = "prompt>" ]
+}
+
 played()
 {
 	wait_for "$1 plays" on_screen "$2"
 	keys q
 	wait_for "mpv stops after $1" mpv_gone
+	wait_for "the prompt is back after $1" prompt_back
 }
 
 # 1. ./ and Tab: the song completes, Enter plays it, its folder queued

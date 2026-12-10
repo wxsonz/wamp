@@ -1,6 +1,7 @@
 #!/bin/sh
 # tests/shell/B2: the hook changes nothing but a song's path. shell B2.
-. "$(dirname "$0")/../lib/smoke.sh" "$1" tmux ffmpeg bash
+set -- "$1" tmux ffmpeg bash
+. "$(dirname "$0")/../lib/smoke.sh"
 HOOK=$(realpath "$(dirname "$0")/../../shell/wamp.bash")
 make_tracks
 # a wamp that only says it was run: nothing may play here
@@ -35,19 +36,19 @@ run_in_terminal '"$(echo boom >> ran-early)1 - tone.flac"'
 wait_for "bash ran the line itself" on_screen "1 - tone.flac: command not found"
 [ "$(cat "$LIB/ran-early")" = boom ] || fail "the \$() ran more than once"
 
-# 5. Tab still completes commands; Ctrl-J runs a line untouched
+# 5. Tab still completes commands
 keys -l 'ech'
 keys Tab
 keys -l 'tab-ok'
 keys Enter
 wait_for "tab completes a command" on_screen_like "^tab-ok$"
-keys -l './2\ -\ tone.flac'
-keys C-j
-wait_for "ctrl-j goes around the hook" \
-	on_screen './2 - tone.flac: Permission denied'
 on_screen "RAN" && fail "something was played"
 
-# 6. and a song's path does reach the player (the stand-in says so)
+# 6. and a song's path does reach the player (the stand-in says so),
+#    also by an Enter typed ahead, which bash gets as a newline (C-j)
 run_in_terminal './2\ -\ tone.flac'
 wait_for "a song's path is played" on_screen 'RAN ./2 - tone.flac'
+keys -l './1\ -\ tone.flac'
+keys C-j
+wait_for "a typed-ahead enter plays too" on_screen 'RAN ./1 - tone.flac'
 echo "pass"

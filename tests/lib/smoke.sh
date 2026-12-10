@@ -3,10 +3,12 @@
 # folders, a private tmux server, an mpv that makes no sound, three
 # short tracks. tests/lib/CONTRACT.md
 #
-#   . "$(dirname "$0")/../lib/smoke.sh" "$1" [tmux] [ffmpeg] [mpv]
+#   set -- "$1" [tmux] [ffmpeg] [mpv]
+#   . "$(dirname "$0")/../lib/smoke.sh"
 #
 # The words after the command are the programs the test can't run
-# without: missing one, the test is skipped (exit 77).
+# without: missing one, the test is skipped (exit 77). They are set as
+# the script's own arguments because sh gives none to a sourced file.
 
 BIN=$(realpath "$1")
 shift

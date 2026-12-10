@@ -3,7 +3,9 @@
 # tab counted as 4.
 cd "$(dirname "$0")/../.." || exit 1
 bad=$(find core sys cli tests -name '*.[ch]' | sort | while read -r f; do
-	expand -t4 "$f" | awk -v f="$f" \
+	# letters, not bytes, whatever awk this machine has: drop the
+	# UTF-8 continuation bytes, then count bytes
+	expand -t4 "$f" | LC_ALL=C sed 's/[\x80-\xBF]//g' | LC_ALL=C awk -v f="$f" \
 		'{ n = length($0) } n > 80 { print f ":" NR ": " n " columns" }'
 done)
 if [ -n "$bad" ]; then

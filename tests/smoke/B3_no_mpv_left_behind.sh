@@ -1,6 +1,7 @@
 #!/bin/sh
 # tests/smoke/B3: however the player ends, its mpv ends too. cli B4.
-. "$(dirname "$0")/../lib/smoke.sh" "$1" tmux ffmpeg mpv
+set -- "$1" tmux ffmpeg mpv
+. "$(dirname "$0")/../lib/smoke.sh"
 make_tracks
 
 # this test's player: the parent of the mpv on this test's socket

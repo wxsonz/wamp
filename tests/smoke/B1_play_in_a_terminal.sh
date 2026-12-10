@@ -2,7 +2,8 @@
 # tests/smoke/B1: the real command in a real (private) terminal: one
 # file brings its folder, keys reach mpv, quitting leaves nothing.
 # cli B1 B2 B4, sys/term B1.
-. "$(dirname "$0")/../lib/smoke.sh" "$1" tmux ffmpeg mpv
+set -- "$1" tmux ffmpeg mpv
+. "$(dirname "$0")/../lib/smoke.sh"
 make_tracks
 start_terminal
 
@@ -14,6 +15,16 @@ on_screen "▸ 2  2 - tone" || fail "the chosen track is not the one marked"
 on_screen "3  10 - tone" || fail "10 does not sort after 2"
 wait_for "status says playing" status_has '"state":"playing"'
 status_has '"queue_index":1,"queue_count":3' || fail "wrong queue"
+
+# 1b. the folder's cover takes the place of the placeholder (chafa is
+#     optional: checked where it is installed)
+cover_shown()
+{
+	! on_screen "♪"
+}
+if command -v chafa >/dev/null 2>&1; then
+	wait_for "the cover is drawn" cover_shown
+fi
 
 # 2. keys reach mpv, and the screen follows
 keys space

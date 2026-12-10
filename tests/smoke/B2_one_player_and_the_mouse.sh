@@ -2,7 +2,8 @@
 # tests/smoke/B2: `open` hands its files to the player that is open
 # instead of making a window, and the mouse works. cli B2 B3,
 # sys/de_sway B1.
-. "$(dirname "$0")/../lib/smoke.sh" "$1" tmux ffmpeg mpv
+set -- "$1" tmux ffmpeg mpv
+. "$(dirname "$0")/../lib/smoke.sh"
 make_tracks
 start_terminal
 mkdir "$TMP/music/Other"

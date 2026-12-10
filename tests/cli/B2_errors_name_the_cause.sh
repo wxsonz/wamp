@@ -1,7 +1,8 @@
 #!/bin/sh
 # tests/cli/B2: every way to get it wrong ends in one line that says
 # what, and the right exit code. cli B5 B6.
-. "$(dirname "$0")/../lib/smoke.sh" "$1"
+set -- "$1"
+. "$(dirname "$0")/../lib/smoke.sh"
 mkdir -p "$TMP/empty" "$TMP/no-mpv"
 printf '#!/bin/sh\n' > "$TMP/bin/mpv"
 chmod +x "$TMP/bin/mpv"
