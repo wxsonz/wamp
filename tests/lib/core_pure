@@ -1,0 +1,18 @@
+#!/bin/sh
+# tests/lib/core_pure: SHAPE-5 and CODE-5, core/ touches no file, clock,
+# environment, process or heap, prints nothing, and keeps no mutable
+# static.
+cd "$(dirname "$0")/../.." || exit 1
+calls='(malloc|calloc|realloc|free|getenv|fopen|open|read|write|printf'
+calls="$calls"'|puts|fprintf|time|clock|clock_gettime|system|popen|fork'
+calls="$calls"'|exit|abort|rand|srand|setlocale) *\('
+bad=$(grep -rnE "(^|[^a-z_])$calls" core --include='*.c' --include='*.h')
+statics=$(grep -rnE '^static [^(]*;|^[a-z_0-9]+\s+\**g_' core \
+	--include='*.c' | grep -v 'static const')
+if [ -n "$bad$statics" ]; then
+	echo "$bad"
+	echo "$statics"
+	echo "core_pure: FAIL (SHAPE-5, CODE-5)"
+	exit 1
+fi
+echo "core_pure: pass"

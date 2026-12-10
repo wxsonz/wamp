@@ -1,0 +1,21 @@
+#!/bin/sh
+# tests/lib/contracts: SHAPE-2, every code folder has a CONTRACT.md, and
+# every behaviour a core contract lists has a test named after it.
+cd "$(dirname "$0")/../.." || exit 1
+bad=""
+for d in core/*/ sys/*/ cli/ shell/ tests/lib/; do
+	[ -f "$d/CONTRACT.md" ] || bad="$bad\n$d: no CONTRACT.md"
+done
+for c in core/*/CONTRACT.md; do
+	d=$(dirname "$c")
+	for b in $(grep -oE '^- \*\*B[0-9]+\*\*' "$c" | grep -oE 'B[0-9]+'); do
+		ls "tests/$d/${b}_"*.c >/dev/null 2>&1 \
+			|| bad="$bad\n$d: $b has no test in tests/$d/"
+	done
+done
+if [ -n "$bad" ]; then
+	printf '%b\n' "$bad"
+	echo "contracts: FAIL (SHAPE-2, PROOF-2)"
+	exit 1
+fi
+echo "contracts: pass"
