@@ -32,6 +32,7 @@ typedef struct s_art
 	int				fd;
 	size_t			len;
 	bool			is_shown;
+	bool			has_probe;
 	uint32_t		dropped;
 	char			*data;
 	char			*placed;

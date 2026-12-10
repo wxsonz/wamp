@@ -14,11 +14,15 @@
 #include "sys/files/files.h"
 #include "sys/term/term.h"
 
+/* chafa --help is about 10 KiB */
+#define HELP_CAP 32768
 /* cover_put adds cursor moves and blanks around the picture */
 #define PLACED_EXTRA 65536
 
 static t_cover_kind	detect_kind(void);
 static bool			tmux_passes_kitty(void);
+static bool			chafa_has_probe(void);
+static void			read_output(char *const *argv, char *out, size_t cap);
 static void			start(t_art *art);
 static void			start_job(t_art *art, const char *picture);
 static void			cancel(t_art *art);
@@ -32,6 +36,7 @@ void	art_open(t_art *art)
 	art->kind = detect_kind();
 	if (art->kind == COVER_OFF)
 		return ;
+	art->has_probe = chafa_has_probe();
 	art->data = malloc(ART_DATA_CAP);
 	art->placed = malloc(ART_DATA_CAP + PLACED_EXTRA);
 	/* no memory for pictures: the player goes on without them */
@@ -175,36 +180,69 @@ static t_cover_kind	detect_kind(void)
 static bool	tmux_passes_kitty(void)
 {
 	char		answer[128];
-	int			from_tmux[2];
 	size_t		len;
-	ssize_t		got;
-	pid_t		pid;
-	t_exec_job	job;
 	char *const	argv[] = {"tmux", "display-message", "-p",
 		"#{client_termname} #{allow-passthrough}", NULL};
 
-	if (!exec_has("tmux") || pipe2(from_tmux, O_CLOEXEC) != 0)
+	if (!exec_has("tmux"))
 		return (false);
-	job = (t_exec_job){.argv = argv, .stdin_fd = -1,
-		.stdout_fd = from_tmux[1]};
-	pid = exec_start(&job);
-	close(from_tmux[1]);
-	len = 0;
-	got = read(from_tmux[0], answer, sizeof(answer) - 1);
-	while (got > 0 && len + (size_t)got < sizeof(answer) - 1)
-	{
-		len += (size_t)got;
-		got = read(from_tmux[0], answer + len, sizeof(answer) - 1 - len);
-	}
-	close(from_tmux[0]);
-	exec_wait(pid);
-	answer[len] = '\0';
+	read_output(argv, answer, sizeof(answer));
 	answer[strcspn(answer, "\n")] = '\0';
 	len = strlen(answer);
 	if (strstr(answer, "ghostty") == NULL && strstr(answer, "kitty") == NULL)
 		return (false);
 	return ((len > 3 && strcmp(answer + len - 3, " on") == 0)
 		|| (len > 4 && strcmp(answer + len - 4, " all") == 0));
+}
+
+/* chafa before 1.16 stops at an option it doesn't know: --probe is
+** given only to a chafa whose help lists it */
+static bool	chafa_has_probe(void)
+{
+	char		help[HELP_CAP];
+	char *const	argv[] = {"chafa", "--help", NULL};
+
+	read_output(argv, help, sizeof(help));
+	return (strstr(help, "--probe") != NULL);
+}
+
+/* runs a program to its end and keeps the start of what it printed
+** (cap - 1 bytes at most), as a string; empty when it could not run */
+static void	read_output(char *const *argv, char *out, size_t cap)
+{
+	char		rest[512];
+	int			from_it[2];
+	size_t		len;
+	ssize_t		got;
+	pid_t		pid;
+	t_exec_job	job;
+
+	out[0] = '\0';
+	if (pipe2(from_it, O_CLOEXEC) != 0)
+		return ;
+	job = (t_exec_job){.argv = argv, .stdin_fd = -1,
+		.stdout_fd = from_it[1]};
+	pid = exec_start(&job);
+	close(from_it[1]);
+	len = 0;
+	got = read(from_it[0], out, cap - 1);
+	while (got > 0)
+	{
+		/* past the cap: read on and drop, so the program can end */
+		if (len + (size_t)got < cap - 1)
+		{
+			len += (size_t)got;
+			got = read(from_it[0], out + len, cap - 1 - len);
+		}
+		else
+		{
+			len = cap - 1;
+			got = read(from_it[0], rest, sizeof(rest));
+		}
+	}
+	close(from_it[0]);
+	exec_wait(pid);
+	out[len] = '\0';
 }
 
 /* a picture named like the track wins; else what is inside the track,
@@ -245,6 +283,8 @@ static void	start_job(t_art *art, const char *picture)
 	[COVER_KITTY_TMUX] = "kitty"};
 	char						format[16];
 	char						pass[8];
+	char						probe[12];
+	char						probe_off[8];
 	char						size[32];
 	char						ratio[32];
 	char						source[MPV_PATH_CAP];
@@ -283,9 +323,18 @@ static void	start_job(t_art *art, const char *picture)
 	snprintf(pass, sizeof(pass), "none");
 	if (art->kind == COVER_KITTY_TMUX)
 		snprintf(pass, sizeof(pass), "tmux");
+	/* "--polite on" twice where chafa has no --probe: the list keeps
+	** its length, and saying an option again changes nothing */
+	snprintf(probe, sizeof(probe), "--polite");
+	snprintf(probe_off, sizeof(probe_off), "on");
+	if (art->has_probe)
+	{
+		snprintf(probe, sizeof(probe), "--probe");
+		snprintf(probe_off, sizeof(probe_off), "off");
+	}
 	char *const	chafa[] = {"chafa", "--format", format, "--passthrough",
 		pass, "--size", size, "--animate", "off", "--polite", "on",
-		"--probe", "off", "--font-ratio", ratio, "--colors", "full",
+		probe, probe_off, "--font-ratio", ratio, "--colors", "full",
 		source, NULL};
 
 	job = (t_exec_job){.argv = chafa, .stdin_fd = from_ffmpeg[0],

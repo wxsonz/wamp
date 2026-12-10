@@ -46,13 +46,15 @@ player wait for it.
   or kitty with passthrough gives a real picture through tmux
   (`COVER_KITTY_TMUX`), anything else coloured letters. (`TMUX` alone
   decides nothing: a window opened from inside tmux inherits it.)
+- **B7** chafa 1.14 (Ubuntu 24.04) has no `--probe` option and stops at
+  it: the option is passed only when `chafa --help` lists it.
 - **B6** With `allow-passthrough on` (not `all`) tmux drops a picture
   sent while the pane is not on screen: a track that changes in a
   hidden tmux window shows the picture before it until the next track
   or resize. Not handled: nobody hit it yet.
 
-(B1, B2 and the letters of B5 are exercised by `tests/smoke/`; B3, B4
-and the picture kinds of B5 have no test.
+(B1, B2, B7 and the letters of B5 are exercised by `tests/smoke/`; B3,
+B4 and the picture kinds of B5 have no test.
 How a picture looks is a check for the human: README, "Look checks".)
 
 ## Rules here
