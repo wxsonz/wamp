@@ -207,13 +207,14 @@ void	mpv_ask(t_text *out, t_mpv_ask ask, double value)
 
 void	mpv_ask_load(t_text *out, const char *list_path, int32_t start)
 {
+	/* the start is said before the list: said after it (playlist-pos),
+	** an mpv that is still starting up plays entry 0 (measured on mpv
+	** 0.37: 25 times of 25; decisions/001) */
+	text_putf(out, "{\"command\":[\"set_property\",\"playlist-start\",%d]}\n",
+		start);
 	text_put(out, "{\"command\":[\"loadlist\",");
 	text_put_json(out, list_path);
 	text_put(out, ",\"replace\"]}\n");
-	/* loadlist has no "start here": set the place before mpv opens the
-	** first entry, so that one never sounds (measured: one start-file) */
-	text_putf(out, "{\"command\":[\"set_property\",\"playlist-pos\",%d]}\n",
-		start);
 	mpv_ask(out, MPV_ASK_PLAY, 0);
 }
 

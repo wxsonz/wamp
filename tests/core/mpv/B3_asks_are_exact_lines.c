@@ -28,9 +28,9 @@ int	main(void)
 		"{\"command\":[\"get_property\",\"time-pos\"],\"request_id\":1}\n");
 	t = text_init(buf, sizeof(buf));
 	mpv_ask_load(&t, "/run/q \"1\".m3u", 4);
-	CHECK_TEXT(buf, "{\"command\":[\"loadlist\",\"/run/q \\\"1\\\".m3u\","
+	CHECK_TEXT(buf, "{\"command\":[\"set_property\",\"playlist-start\",4]}\n"
+		"{\"command\":[\"loadlist\",\"/run/q \\\"1\\\".m3u\","
 		"\"replace\"]}\n"
-		"{\"command\":[\"set_property\",\"playlist-pos\",4]}\n"
 		"{\"command\":[\"set_property\",\"pause\",false]}\n");
 	return (0);
 }

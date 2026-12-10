@@ -32,5 +32,8 @@ SHAPE-6's exception rather than bending the rule.
   and cover art needs a process start per track (chafa: about 50 ms for
   a 600 px cover, measured here with `time chafa`).
 - Found by experiment (PROOF-8), pinned in `core/mpv` B3: `loadlist`'s
-  index argument does not choose the start entry; `loadlist` followed
-  by `set_property playlist-pos N` in the same write does.
+  index argument does not choose the start entry. Setting
+  `playlist-start N` before `loadlist` does, on mpv 0.37 and 0.42, at
+  startup and while playing (40 runs of 40 on each). Setting
+  `playlist-pos N` after it works on 0.42 but plays entry 0 on a 0.37
+  that is still starting up (25 runs of 25).
