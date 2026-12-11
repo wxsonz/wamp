@@ -11,6 +11,8 @@
 /* the same for one picture by its id, in tmux's wrapping (every ESC
 ** doubled, inside ESC P tmux; ... ESC \); q=2: no answer wanted */
 #define TMUX_DELETE "\033Ptmux;\033\033_Ga=d,d=I,i=%d,q=2\033\033\\\033\\"
+/* where one of chafa's tmux wrappers ends and the next starts */
+#define TMUX_SEAM "\033\\\033Ptmux;"
 /* how far into chafa's kitty output its header can reach */
 #define KITTY_HEAD_CAP 128
 #define STEM_CAP 256
@@ -25,6 +27,7 @@ static const char *const	COVER_WORDS[] = {
 	"thumb",
 };
 
+static void		put_joined(t_text *out, const char *data, size_t len);
 static bool		copy_stem(char *out, const char *name, bool must_be_image);
 static void		measure(const t_cover_in *in, int32_t *cols, int32_t *rows);
 static int32_t	header_number(const char *head, const char *key);
@@ -102,7 +105,10 @@ void	cover_put(t_text *out, const t_cover_in *in)
 		while (len > 0 && in->data[len - 1] == '\n')
 			len--;
 		text_putf(out, "\033[%d;%dH", box.y, box.x);
-		text_putn(out, in->data, len);
+		if (in->kind == COVER_KITTY_TMUX)
+			put_joined(out, in->data, len);
+		else
+			text_putn(out, in->data, len);
 		return ;
 	}
 	line = in->data;
@@ -133,6 +139,37 @@ void	cover_put_clear(t_text *out, const t_cover_in *in)
 	id = header_number(head, "i=");
 	if (id > 0)
 		text_putf(out, TMUX_DELETE, id);
+}
+
+/* chafa's picture for tmux with its wrappers joined. tmux sets the
+** terminal's modes again after each wrapper it passes on, the mouse's
+** among them, and ghostty asks the compositor for a pointer shape at
+** every flip: the thousands of wrappers of one big cover filled
+** ghostty's socket and it exited, every window with it. Joined, the
+** terminal gets the same bytes in a few wrappers */
+static void	put_joined(t_text *out, const char *data, size_t len)
+{
+	const char	*end;
+	const char	*seam;
+	size_t		held;
+
+	end = data + len;
+	held = 0;
+	seam = strstr(data, TMUX_SEAM);
+	while (seam != NULL)
+	{
+		/* a seam is written only to close a wrapper that is full */
+		text_putn(out, data, (size_t)(seam - data));
+		held += (size_t)(seam - data);
+		if (held >= COVER_TMUX_WRAP_CAP)
+		{
+			text_put(out, TMUX_SEAM);
+			held = 0;
+		}
+		data = seam + strlen(TMUX_SEAM);
+		seam = strstr(data, TMUX_SEAM);
+	}
+	text_putn(out, data, (size_t)(end - data));
 }
 
 /* name without its extension, in lower case. False (and nothing useful

@@ -8,6 +8,9 @@
 ** picture's data in tmux's wrapping, then two rows of placeholders */
 #define SEND "\033Ptmux;\033\033_Ga=T,U=1,q=2,f=32,s=40,v=40,c=4,r=2," \
 	"i=17,m=1\033\033\\\033\\\033Ptmux;\033\033_Gm=0;AAAA\033\033\\\033\\"
+/* the same two commands in one wrapper: the seam left out (B5) */
+#define SENT "\033Ptmux;\033\033_Ga=T,U=1,q=2,f=32,s=40,v=40,c=4,r=2," \
+	"i=17,m=1\033\033\\\033\033_Gm=0;AAAA\033\033\\\033\\"
 #define ROWS "\033[38;5;17m\xf4\x8e\xbb\xae\xcc\x85\xcc\x85\033[4D\033D" \
 	"\033[38;5;17m\xf4\x8e\xbb\xae\xcc\x8d\xcc\x85\033[39m"
 #define GONE "\033Ptmux;\033\033_Ga=d,d=I,i=17,q=2\033\033\\\033\\"
@@ -29,8 +32,8 @@ int	main(void)
 	CHECK(strstr(buf, "d=A") == NULL);
 	at = strstr(buf, "\033[4;6H");
 	CHECK(at != NULL);
-	/* whole, in one piece, and nothing after it: no newline */
-	CHECK_TEXT(at + 6, SEND ROWS);
+	/* whole, and nothing after it: no newline */
+	CHECK_TEXT(at + 6, SENT ROWS);
 	/* taking it away: this picture, by its id */
 	out = text_init(buf, sizeof(buf));
 	cover_put_clear(&out, &in);

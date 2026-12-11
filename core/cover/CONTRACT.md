@@ -51,6 +51,15 @@ and `sys/art` is the only caller of either.)
   would scroll the screen). Taking it away deletes only the picture
   with the id in its header (`i=`), wrapped for tmux, so the pictures
   of other panes stay; no id, nothing written.
+- **B5** Kitty through tmux: chafa's wrappers are joined (one ends
+  where the next starts: that seam is left out), so the terminal gets
+  the same kitty commands in few wrappers instead of thousands. A
+  wrapper is closed once it holds `COVER_TMUX_WRAP_CAP` bytes: tmux
+  drops one longer than its input buffer (1 MiB). Why: tmux sets the
+  terminal's modes again after every wrapper, and ghostty asks the
+  compositor for a pointer shape at every mouse-mode flip; the
+  thousands of a big cover filled its socket and it exited, taking
+  every window with it.
 
 ## Rules here
 - core: no I/O, no malloc, no globals. chafa and ffmpeg run in `sys/art`.

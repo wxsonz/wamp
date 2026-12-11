@@ -5,6 +5,10 @@
 
 # include "core/types.h"
 
+/* the bytes one tmux wrapper holds before it is closed: half of tmux's
+** input buffer, past which tmux drops the wrapper whole */
+# define COVER_TMUX_WRAP_CAP 524288
+
 typedef enum e_cover_pass
 {
 	COVER_PASS_OWN,
