@@ -58,7 +58,11 @@ Exit codes: 0 done; 1 it could not (the reason is one line on stderr);
   (`tests/smoke/B1`, `B2`)
 - **B3** One player at a time. A second `wamp FILE`, or an `open`,
   loads its files into the mpv that is running. Two `open`s at once
-  make one window. (`tests/smoke/B2`, `tests/cli/B1`)
+  make one window. `open` leaves only when mpv has answered every line
+  of the load: mpv stops reading a client it can't answer, so a socket
+  closed sooner loses the lines not yet run. No answer in 5 s: "the
+  player did not take the files", exit 1.
+  (`tests/smoke/B2`, `tests/cli/B1`)
 - **B4** Quitting (`q`, Ctrl-c, `ctl quit`, closing the window, SIGTERM)
   stops the music, puts the terminal back, saves the volume. mpv also
   stops if the player dies without doing any of that. No mpv is ever

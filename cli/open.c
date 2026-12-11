@@ -20,6 +20,7 @@ int	cli_open(int count, char **paths)
 	int32_t	start;
 	pid_t	window;
 	int		lock_fd;
+	bool	is_taken;
 
 	/* 1. what must be there */
 	if (count == 0)
@@ -46,8 +47,13 @@ int	cli_open(int count, char **paths)
 	/* 4. a player that is open takes it and comes to the front */
 	if (ipc_open(&ipc, socket_path, 0))
 	{
-		cli_queue_send(&ipc, start);
+		is_taken = cli_queue_send(&ipc, start, true);
 		ipc_close(&ipc);
+		if (!is_taken)
+		{
+			cli_say("the player did not take the files");
+			return (CLI_FAILED);
+		}
 		de_sway_raise(WINDOW_APP_ID);
 		return (CLI_OK);
 	}

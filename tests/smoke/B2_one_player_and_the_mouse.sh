@@ -40,13 +40,22 @@ wait_for "the back button starts the track over" on_screen "0:00  "
 keys -l "$(printf '\033[<64;50;5M')"
 wait_for "the wheel turns it up" on_screen "52%"
 
-# 3. a second player, in another terminal, plays through the same mpv
+# 3. an mpv slow to answer (stopped for 0.6 s here) still gets every
+#    line of an `open`: the file, and the play that ends the pause
+mpv_pid=$(pgrep -f -- "--input-ipc-server=$SOCK")
+kill -STOP "$mpv_pid"
+(sleep 0.6; kill -CONT "$mpv_pid") &
+"$BIN" open "$LIB/2 - tone.flac" || fail "open to a slow player failed"
+wait_for "the slow player took the file" status_has '/2 - tone.flac'
+wait_for "the slow player plays" status_has '"state":"playing"'
+
+# 4. a second player, in another terminal, plays through the same mpv
 tmux -L "$SERVER" new-window -d -t main "$BIN '$LIB/10 - tone.flac'"
 wait_for "the second player's file plays" status_has '/10 - tone.flac'
 [ "$(pgrep -fc -- "--input-ipc-server=$SOCK")" = 1 ] \
 	|| fail "the second player started its own mpv"
 
-# 4. closing the terminal ends the music
+# 5. closing the terminal ends the music
 tmux -L "$SERVER" kill-session -t main
 wait_for "closing the terminal stops mpv" mpv_gone
 echo "pass"

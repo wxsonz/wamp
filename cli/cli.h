@@ -28,7 +28,7 @@ int		cli_open(int count, char **paths);
 int		cli_ctl(int count, char **words);
 int		cli_audio(int count, char **names);
 int32_t	cli_queue_write(int count, char **paths, int32_t *start);
-bool	cli_queue_send(t_ipc *ipc, int32_t start);
+bool	cli_queue_send(t_ipc *ipc, int32_t start, bool is_leaving);
 bool	cli_has_mpv(void);
 void	cli_say(const char *fmt, ...)
 		__attribute__((format(printf, 1, 2)));

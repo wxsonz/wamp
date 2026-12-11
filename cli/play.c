@@ -166,7 +166,7 @@ static bool	play_start(t_play *play, int32_t start)
 	asks = text_init(buf, sizeof(buf));
 	mpv_ask_observe(&asks);
 	return (ipc_send(&play->ipc, asks.data, asks.len)
-		&& cli_queue_send(&play->ipc, start));
+		&& cli_queue_send(&play->ipc, start, false));
 }
 
 static bool	play_step(t_play *play)

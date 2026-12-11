@@ -13,6 +13,10 @@
 /* room for QUEUE_CAP paths of any length a file can have */
 #define LIST_CAP ((size_t)QUEUE_CAP * (PATH_MAX + NAME_MAX + 2))
 
+/* how long mpv gets to answer a load: 50 waits of 100 ms */
+#define ANSWER_WAIT_MS 100
+#define ANSWER_WAITS 50
+
 _Static_assert(FILES_LIST_CAP <= QUEUE_INPUT_CAP,
 	"a folder listing must fit core/queue's input");
 
@@ -56,21 +60,51 @@ int32_t	cli_queue_write(int count, char **paths, int32_t *start)
 	return (fill.count);
 }
 
-bool	cli_queue_send(t_ipc *ipc, int32_t start)
+/* is_leaving: the caller closes the socket next */
+bool	cli_queue_send(t_ipc *ipc, int32_t start, bool is_leaving)
 {
 	char	queue_path[PATH_MAX];
 	char	buf[PATH_MAX * 2 + 256];
 	t_text	asks;
+	int32_t	due;
 
+	/* 1. the lines that load the queue */
 	if (!paths_runtime(queue_path, sizeof(queue_path), CLI_QUEUE_NAME))
 		return (false);
 	asks = text_init(buf, sizeof(buf));
 	mpv_ask_load(&asks, queue_path, start);
 	if (!ipc_send(ipc, asks.data, asks.len))
 		return (false);
-	/* mpv answers each line: once it has, the lines are in its hands */
-	ipc_wait(ipc, 300);
-	return (true);
+	if (!is_leaving)
+		return (true);
+	/* 2. before the socket closes, mpv's answer to every line: it stops
+	**    reading a client it can't answer, and the lines it had not run
+	**    yet are lost (closed before the first answer: 200 times of
+	**    200) */
+	char	*line;
+	size_t	i;
+	int32_t	waits;
+
+	due = 0;
+	for (i = 0; i < asks.len; i++)
+	{
+		if (asks.data[i] == '\n')
+			due++;
+	}
+	for (waits = 0; due > 0 && waits < ANSWER_WAITS; waits++)
+	{
+		line = ipc_take_line(ipc);
+		while (line != NULL)
+		{
+			/* an answer has this key; an event never does */
+			if (strstr(line, "\"error\":") != NULL)
+				due--;
+			line = ipc_take_line(ipc);
+		}
+		if (due > 0)
+			ipc_wait(ipc, ANSWER_WAIT_MS);
+	}
+	return (due <= 0);
 }
 
 /* a folder gives its audio files; a file gives itself, or, when it is
