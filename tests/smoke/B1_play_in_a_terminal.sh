@@ -51,9 +51,17 @@ wait_for "ctl seekpct" on_screen_like "0:[12][0-9]  "
 "$BIN" ctl status | grep -q "^playing	Tone 1	0:[12][0-9]/0:40	vol 65%$" \
 	|| fail "status line: $("$BIN" ctl status)"
 
-# 4. q: music off, terminal back, volume kept
+# 4. q: music off, terminal back, volume kept. (mpv is gone a moment
+#    before the player has left the terminal, and keys typed in that
+#    moment are read raw: sh never runs them. Its second prompt says
+#    the player has left)
+shell_is_back()
+{
+	[ "$(screen | grep -c '^prompt>')" = 2 ]
+}
 keys q
 wait_for "mpv stops with the player" mpv_gone
+wait_for "the shell's prompt is back" shell_is_back
 run_in_terminal 'echo back-$((40 + 2))'
 wait_for "the shell is back and echoes" on_screen "back-42"
 [ "$(cat "$XDG_STATE_HOME/wamp/volume")" = 65 ] \
